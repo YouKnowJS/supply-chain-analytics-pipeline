@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.coverage
+htmlcov/
+.streamlit/
+.env
+data/raw/*.csv
+data/warehouse/*.sqlite
+*.pyc
+*.log
+.DS_Store
