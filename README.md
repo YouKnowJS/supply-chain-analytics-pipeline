@@ -14,17 +14,17 @@ This project creates a reproducible local environment for exploring those proble
 
 ```mermaid
 flowchart TD
-    A[Synthetic data generator] --> B[Raw orders, SKUs, and inventory]
-    B --> C[Python ETL and orchestration]
-    C --> D[SQLite staging layer]
-    D --> E[Dimensions and facts]
-    E --> F[Analytics and KPI marts]
-    F --> G[Demand classification]
-    F --> H[Replenishment logic]
-    G --> I[Streamlit dashboard]
+    A[Synthetic Data Generator] --> B[Raw Orders / Inventory]
+    B --> C[Python ETL]
+    C --> D[SQLite Staging]
+    D --> E[Dimensions + Facts]
+    E --> F[Analytics / KPI Marts]
+    F --> G[Demand Classification]
+    F --> H[Replenishment Logic]
+    G --> I[Streamlit Dashboard]
     H --> I
-    I --> J[AI-assisted operational summary]
-    F --> K[Automated data-quality tests]
+    I --> J[AI-Assisted Summary]
+    F --> K[Automated Data Quality Tests]
 ```
 
 The LLM integration is optional and limited to summarizing modeled KPIs. Deterministic SQL retains authority over demand classes, replenishment priorities, and suggested quantities.
@@ -106,10 +106,12 @@ python -m venv .venv
 
 Activate the environment:
 
-```bash
+```powershell
 # Windows PowerShell
 .venv\Scripts\Activate.ps1
+```
 
+```bash
 # macOS/Linux
 source .venv/bin/activate
 ```
