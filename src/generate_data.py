@@ -13,7 +13,43 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from config import RAW_DIR
+try:
+    from .config import RAW_DIR
+except ImportError:  # Preserve direct script execution: python src/generate_data.py
+    from config import RAW_DIR
+
+
+def run_generation(
+    n_skus: int = 30_000,
+    days: int = 14,
+    orders_per_day: int = 35_000,
+    seed: int = 42,
+    output_dir: Path = RAW_DIR,
+) -> dict[str, object]:
+    """Generate the three source extracts and return execution metadata."""
+    if n_skus < 1 or days < 1 or orders_per_day < 1:
+        raise ValueError("n_skus, days, and orders_per_day must all be positive")
+
+    output_dir = Path(output_dir)
+    rng = np.random.default_rng(seed)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    start = date.today() - timedelta(days=days)
+
+    skus = build_skus(n_skus, rng)
+    orders = build_orders(skus, days, orders_per_day, start, rng)
+    inventory = build_inventory(skus, orders, rng)
+
+    skus.drop(columns=["popularity_weight"]).to_csv(output_dir / "skus.csv", index=False)
+    orders.to_csv(output_dir / "orders.csv", index=False)
+    inventory.to_csv(output_dir / "inventory_snapshot.csv", index=False)
+
+    return {
+        "skus_generated": len(skus),
+        "order_lines_generated": len(orders),
+        "inventory_rows_generated": len(inventory),
+        "days": days,
+        "output_dir": output_dir,
+    }
 
 
 def build_skus(n_skus: int, rng: np.random.Generator) -> pd.DataFrame:
@@ -116,22 +152,11 @@ def main() -> None:
     parser.add_argument("--output-dir", type=Path, default=RAW_DIR)
     args = parser.parse_args()
 
-    rng = np.random.default_rng(args.seed)
-    args.output_dir.mkdir(parents=True, exist_ok=True)
-    start = date.today() - timedelta(days=args.days)
-
-    skus = build_skus(args.skus, rng)
-    orders = build_orders(skus, args.days, args.orders_per_day, start, rng)
-    inventory = build_inventory(skus, orders, rng)
-
-    skus.drop(columns=["popularity_weight"]).to_csv(args.output_dir / "skus.csv", index=False)
-    orders.to_csv(args.output_dir / "orders.csv", index=False)
-    inventory.to_csv(args.output_dir / "inventory_snapshot.csv", index=False)
-
-    print(f"Generated {len(skus):,} SKUs")
-    print(f"Generated {len(orders):,} outbound order lines across {args.days} days")
-    print(f"Average outbound order lines/day: {len(orders)/args.days:,.0f}")
-    print(f"Files written to: {args.output_dir}")
+    result = run_generation(args.skus, args.days, args.orders_per_day, args.seed, args.output_dir)
+    print(f"Generated {result['skus_generated']:,} SKUs")
+    print(f"Generated {result['order_lines_generated']:,} outbound order lines across {args.days} days")
+    print(f"Average outbound order lines/day: {result['order_lines_generated']/args.days:,.0f}")
+    print(f"Files written to: {result['output_dir']}")
 
 
 if __name__ == "__main__":

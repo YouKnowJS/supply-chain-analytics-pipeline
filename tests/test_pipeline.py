@@ -8,6 +8,7 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 from config import DB_PATH  # noqa: E402
+from src.pipeline import run_pipeline
 
 
 @pytest.fixture(scope="module")
@@ -68,3 +69,28 @@ def test_replenishment_output_is_populated(con):
 
 def test_kpi_layer_matches_fact_grain(con):
     assert scalar(con, "SELECT outbound_order_lines FROM mart_kpis") == scalar(con, "SELECT COUNT(*) FROM fct_orders")
+
+
+def test_programmatic_pipeline_builds_expected_models(tmp_path):
+    raw_dir = tmp_path / "raw"
+    db_path = tmp_path / "warehouse" / "test.sqlite"
+    events = []
+    result = run_pipeline(
+        n_skus=100,
+        days=2,
+        orders_per_day=100,
+        seed=7,
+        raw_dir=raw_dir,
+        db_path=db_path,
+        on_progress=lambda stage, _message: events.append(stage),
+    )
+
+    assert result["skus_generated"] == 100
+    assert result["order_lines_generated"] == 200
+    assert db_path.exists()
+    assert events[-1] == "complete"
+    with sqlite3.connect(db_path) as built:
+        tables = {row[0] for row in built.execute(
+            "SELECT name FROM sqlite_master WHERE type IN ('table', 'view')"
+        )}
+    assert {"fct_orders", "mart_sku_demand", "mart_replenishment_priorities", "mart_kpis"} <= tables

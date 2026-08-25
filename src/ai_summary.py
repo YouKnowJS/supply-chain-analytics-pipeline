@@ -10,7 +10,10 @@ import sqlite3
 import pandas as pd
 from dotenv import load_dotenv
 
-from config import DB_PATH
+try:
+    from .config import DB_PATH
+except ImportError:  # Preserve direct script execution: python src/ai_summary.py
+    from config import DB_PATH
 
 
 def get_metrics() -> dict:

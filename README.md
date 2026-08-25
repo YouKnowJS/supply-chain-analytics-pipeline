@@ -76,13 +76,16 @@ Low/no-demand inventory can be deprioritized, while faster-moving SKUs with limi
 
 `mart_kpis` exposes a consistent aggregate layer for simulated SKU count, synthetic outbound order lines and average lines per day, outbound units, low/no-demand SKUs, and critical replenishment SKUs.
 
-## Dashboard
+## Interactive Demo
 
-The Streamlit app provides KPI cards, demand-class distribution, replenishment-priority distribution, a filterable priority queue, and a daily outbound trend. It reads only from the generated SQLite warehouse.
+The Streamlit UI is a thin interactive presentation layer over the same Python generation and SQLite modeling pipeline used by the CLI. It lets you choose a demo or portfolio-scale configuration, run the pipeline with visible status, and explore KPIs, demand classes, replenishment recommendations, warehouse performance, source-shaped facts, and analytics marts.
 
 ```bash
-streamlit run app/dashboard.py
+python -m pip install -r requirements.txt
+streamlit run app.py
 ```
+
+Click **Run Pipeline** to generate the three raw CSV extracts, atomically rebuild the SQLite warehouse, execute the existing SQL models, and refresh the dashboard. The portfolio-scale defaults create 30,000 SKUs and 490,000 outbound order lines; the Demo preset is faster for walkthroughs. The previous `streamlit run app/dashboard.py` command remains available as a compatibility entry point.
 
 ## AI-Assisted Summary
 
@@ -96,7 +99,7 @@ The pytest suite verifies nonempty dimensions, positive quantities, valid and co
 
 If no warehouse exists, the suite generates a small deterministic fixture and builds one automatically.
 
-## Running Locally
+## CLI Workflow
 
 Python 3.11+ is recommended.
 
@@ -120,10 +123,9 @@ Install dependencies and run a development-sized build:
 
 ```bash
 python -m pip install -r requirements.txt
-python src/generate_data.py --skus 5000 --days 5 --orders-per-day 5000
+python src/generate_data.py --skus 5000 --days 5 --orders-per-day 5000 --seed 42
 python src/build_warehouse.py
 pytest -q
-streamlit run app/dashboard.py
 ```
 
 Run the intended portfolio-scale configuration:
@@ -134,14 +136,17 @@ python src/build_warehouse.py
 pytest -q
 ```
 
+`python run_pipeline.py` runs the underlying portfolio-scale Python pipeline directly and prints the optional AI/local summary. Streamlit is not required for any CLI pipeline operation.
+
 The scale figures above are generated simulation parameters, not employer production metrics.
 
 ## Project Structure
 
 ```text
 supply-chain-analytics-pipeline/
+├── app.py                    # Interactive pipeline runner and dashboard
 ├── app/
-│   └── dashboard.py
+│   └── dashboard.py         # Backward-compatible Streamlit entry point
 ├── data/
 │   ├── raw/                 # Generated CSVs (ignored)
 │   └── warehouse/           # Generated SQLite database (ignored)
@@ -158,6 +163,8 @@ supply-chain-analytics-pipeline/
 ├── src/
 │   ├── ai_summary.py
 │   ├── build_warehouse.py
+│   ├── dashboard_data.py
+│   ├── pipeline.py
 │   ├── config.py
 │   └── generate_data.py
 ├── tests/
